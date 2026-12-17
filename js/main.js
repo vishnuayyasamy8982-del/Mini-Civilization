@@ -360,12 +360,17 @@ class MiniCivilizationApp {
   checkWinLose() {
     const level = this.levels.getCurrentLevel();
 
-    if (this.remainingTime <= 0 || (this.settlement.established && this.settlement.health <= 0)) {
+    if (
+      this.remainingTime <= 0 ||
+      (this.settlement.established && this.settlement.health <= 0) ||
+      (this.resources.get('food') <= 0 && this.resources.get('population') <= 0)
+    ) {
       const penalty = this.scoring.applyFailurePenalty(level.id);
       this.state.setMode(GAME_MODES.DEFEAT);
       this.showEndOverlay(
         'Defeat',
-        `Your settlement could not survive in time (-${penalty} pts). Final Score: ${this.state.score}`
+        `Your settlement could not survive in time (-${penalty} pts). Final Score: ${this.state.score}`,
+        false
       );
       return;
     }
@@ -374,10 +379,12 @@ class MiniCivilizationApp {
     const count = (type) => this.buildings.buildings.filter((b) => b.type === type && b.completed).length;
 
     const stageOk = !level.requireStage2 || this.state.techStage.order >= 2;
+    const popOk = this.resources.get('population') >= 5;
 
     if (
       this.settlement.established &&
       stageOk &&
+      popOk &&
       count('house') >= obj.houses &&
       count('farm') >= obj.farms &&
       count('storage') >= obj.storage &&
@@ -385,33 +392,50 @@ class MiniCivilizationApp {
     ) {
       const bonus = this.scoring.awardLevelCompletion(level.id, this.remainingTime);
       if (this.state.currentLevel < this.levels.getTotalLevels()) {
-        this.showNotification(`${level.name} Complete! (+${bonus.totalBonus} pts)`, 'gain');
-        this.loadLevel(this.state.currentLevel + 1);
+        this.state.setMode(GAME_MODES.VICTORY);
+        this.showEndOverlay(
+          `${level.name} Complete!`,
+          `Level Bonus: +${bonus.totalBonus} pts | Score: ${this.state.score}`,
+          true
+        );
       } else {
         this.state.setMode(GAME_MODES.VICTORY);
         this.showEndOverlay(
           'Ultimate Civilization Victory!',
-          `You mastered all 5 levels and built an Advanced Civilization! Final Score: ${this.state.score}`
+          `You mastered all 5 levels! Final Score: ${this.state.score}`,
+          false
         );
       }
     }
   }
 
-  showEndOverlay(title, subtitle) {
+  showEndOverlay(title, subtitle, hasNextLevel = false) {
     const overlay = document.getElementById('screen-overlay');
     const titleEl = document.getElementById('overlay-title');
     const subEl = document.getElementById('overlay-subtitle');
-    const btn = document.getElementById('btn-start');
-    if (overlay && titleEl && subEl && btn) {
+    const btnRestart = document.getElementById('btn-start');
+    const btnNext = document.getElementById('btn-next-level');
+
+    if (overlay && titleEl && subEl && btnRestart) {
       titleEl.textContent = title;
       subEl.textContent = subtitle;
-      btn.textContent = 'Play Again';
-      btn.onclick = () => {
+      btnRestart.textContent = 'Restart';
+      btnRestart.onclick = () => {
         this.state.reset();
         this.loadLevel(1);
         overlay.classList.add('hidden');
         this.state.setMode(GAME_MODES.PLAYING);
       };
+
+      if (btnNext) {
+        btnNext.classList.toggle('hidden', !hasNextLevel);
+        btnNext.onclick = () => {
+          this.loadLevel(this.state.currentLevel + 1);
+          overlay.classList.add('hidden');
+          this.state.setMode(GAME_MODES.PLAYING);
+        };
+      }
+
       overlay.classList.remove('hidden');
     }
   }
