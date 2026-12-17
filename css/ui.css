@@ -147,15 +147,40 @@
   padding: 6px 0;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 768px) {
   .hud-panel {
     padding: 6px 10px;
-    gap: 8px;
+    gap: 6px;
   }
 
   .hud-group {
     gap: 8px;
+    font-size: 0.76rem;
+  }
+
+  #hud-bottom {
+    justify-content: flex-start;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .action-group {
+    flex-wrap: nowrap;
+  }
+
+  .btn-action {
+    white-space: nowrap;
+    min-height: 36px;
+    padding: 6px 10px;
     font-size: 0.78rem;
+    touch-action: manipulation;
+  }
+
+  .overlay-card {
+    padding: 20px;
+    max-height: 88vh;
+    overflow-y: auto;
   }
 }
 
