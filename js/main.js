@@ -10,6 +10,7 @@ import { Worker } from './worker.js';
 import { Settlement } from './settlement.js';
 import { BuildingManager } from './buildings.js';
 import { GatheringManager } from './gathering.js';
+import { PopulationManager } from './population.js';
 
 class MiniCivilizationApp {
   constructor() {
@@ -31,6 +32,7 @@ class MiniCivilizationApp {
     this.settlement = new Settlement(this.map, this.resources, this.state);
     this.buildings = new BuildingManager(this.map, this.resources, this.state);
     this.gathering = new GatheringManager(this.map, this.resources, this.state);
+    this.population = new PopulationManager(this.resources, this.settlement, this.state);
     this.lastTimestamp = 0;
 
     this.controls = new InputController(this.canvas, this.camera, this.map, {
@@ -184,7 +186,8 @@ class MiniCivilizationApp {
     document.querySelector('#res-stone strong').textContent = res.stone;
     document.querySelector('#res-food strong').textContent = res.food;
     document.querySelector('#res-gold strong').textContent = res.gold;
-    document.querySelector('#res-pop strong').textContent = `${res.population}/${res.maxPopulation}`;
+    const avail = this.population ? this.population.getAvailableWorkers() : res.population;
+    document.querySelector('#res-pop strong').textContent = `${res.population}/${res.maxPopulation} (W:${avail})`;
 
     document.querySelector('#hud-level strong').textContent = this.state.currentLevel;
     document.querySelector('#hud-tech strong').textContent = this.state.techStage.name;
@@ -220,6 +223,7 @@ class MiniCivilizationApp {
       this.state.elapsedTime += dt;
       this.buildings.update(dt);
       this.gathering.update(dt);
+      this.population.update(dt);
       this.resources.tickProduction(dt);
     }
   }
