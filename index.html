@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Mini Civilization</title>
+  <link rel="stylesheet" href="css/main.css" />
+  <link rel="stylesheet" href="css/ui.css" />
+</head>
+<body>
+  <div id="game-container">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- HUD Overlay -->
+    <header id="hud-top" class="hud-panel">
+      <div class="hud-group" id="resource-bar">
+        <span class="hud-item" id="res-wood">Wood: <strong>0</strong></span>
+        <span class="hud-item" id="res-stone">Stone: <strong>0</strong></span>
+        <span class="hud-item" id="res-food">Food: <strong>0</strong></span>
+        <span class="hud-item" id="res-gold">Gold: <strong>0</strong></span>
+        <span class="hud-item" id="res-pop">Pop: <strong>0/0</strong></span>
+      </div>
+      <div class="hud-group" id="status-bar">
+        <span class="hud-item" id="hud-level">Level: <strong>1</strong></span>
+        <span class="hud-item" id="hud-tech">Age: <strong>Stone Age</strong></span>
+        <span class="hud-item" id="hud-timer">Time: <strong>00:00</strong></span>
+        <span class="hud-item" id="hud-score">Score: <strong>0</strong></span>
+      </div>
+    </header>
+
+    <!-- Bottom Action Bar -->
+    <footer id="hud-bottom" class="hud-panel">
+      <div id="build-menu" class="action-group">
+        <span class="placeholder-label">Settlement Controls</span>
+      </div>
+    </footer>
+
+    <!-- Modal / Screen Overlay -->
+    <div id="screen-overlay" class="overlay hidden">
+      <div class="overlay-card">
+        <h1 id="overlay-title">Mini Civilization</h1>
+        <p id="overlay-subtitle">2D Strategy &amp; Settlement Builder</p>
+        <div id="overlay-actions">
+          <button id="btn-start" class="btn-primary">Start Game</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
