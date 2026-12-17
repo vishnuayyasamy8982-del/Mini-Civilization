@@ -25,11 +25,26 @@ export class HazardManager {
     this.resources = resources;
     this.tileSize = GAME_CONFIG.CANVAS.TILE_SIZE;
     this.hazards = [];
+    this.dangerZones = [];
     this.damageCooldown = 0;
+    this.eventTimer = 25;
   }
 
   spawnForLevel(levelId) {
     this.hazards = [];
+    this.dangerZones = [];
+    this.eventTimer = Math.max(15, 35 - levelId * 4);
+
+    // Spawn environmental danger zones for Level 2+
+    const zoneCount = Math.max(0, levelId - 1);
+    for (let z = 0; z < zoneCount; z++) {
+      this.dangerZones.push({
+        x: ((2 + z * 4) % Math.max(4, this.map.cols - 2)) * this.tileSize,
+        y: ((3 + z * 3) % Math.max(4, this.map.rows - 2)) * this.tileSize,
+        radius: this.tileSize * 0.85
+      });
+    }
+
     const types = LEVEL_OBSTACLE_CONFIG[levelId] || [];
     types.forEach((typeKey, i) => {
       const def = OBSTACLE_TYPES[typeKey] || OBSTACLE_TYPES.STORM;
@@ -56,6 +71,15 @@ export class HazardManager {
   update(dt, worker) {
     if (this.damageCooldown > 0) {
       this.damageCooldown = Math.max(0, this.damageCooldown - dt);
+    }
+
+    // Periodic resource-threatening event (fair, capped)
+    this.eventTimer -= dt;
+    if (this.eventTimer <= 0) {
+      this.eventTimer = 30;
+      if (this.hazards.length > 0 && this.resources.get('food') > 15) {
+        this.resources.consume({ food: 5 }, 'Storm Spoilage');
+      }
     }
 
     const maxW = this.map.cols * this.tileSize;
@@ -99,6 +123,28 @@ export class HazardManager {
 
   render(ctx, time = 0) {
     ctx.save();
+
+    // Render environmental danger zones with warning indicators
+    for (const dz of this.dangerZones) {
+      const pulse = 0.75 + 0.25 * Math.sin(time * 4);
+      ctx.fillStyle = `rgba(245, 158, 11, ${0.14 * pulse})`;
+      ctx.beginPath();
+      ctx.arc(dz.x, dz.y, dz.radius, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(245, 158, 11, 0.7)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([4, 4]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('!', dz.x, dz.y);
+    }
+
     for (const h of this.hazards) {
       const pulse = 1 + 0.12 * Math.sin(time * 6);
       ctx.fillStyle = h.def.glow;

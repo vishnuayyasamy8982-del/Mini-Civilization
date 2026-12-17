@@ -127,6 +127,22 @@ class MiniCivilizationApp {
       }
     });
 
+    document.getElementById('btn-repair')?.addEventListener('click', () => {
+      if (!this.settlement.established) {
+        this.showNotification('Establish a Town Hall first', 'error');
+        return;
+      }
+      if (this.settlement.health >= this.settlement.maxHealth) {
+        this.showNotification('Town Hall is already at full HP', 'info');
+        return;
+      }
+      if (this.resources.consume({ wood: 15, stone: 10 }, 'Repair Town Hall')) {
+        this.settlement.repair(30);
+        this.updateHUD();
+        this.showNotification('Town Hall repaired (+30 HP)', 'gain');
+      }
+    });
+
     document.getElementById('btn-advance-tech')?.addEventListener('click', () => {
       if (this.settlement.advanceTechStage()) {
         this.buildings.syncProductionRates();
