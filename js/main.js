@@ -33,6 +33,11 @@ class MiniCivilizationApp {
     this.resizeCanvas();
     this.updateHUD();
 
+    this.resources.subscribe(() => this.updateHUD());
+    this.resources.onNotification(({ message, kind }) => {
+      this.showNotification(message, kind);
+    });
+
     window.addEventListener('resize', () => this.resizeCanvas());
     requestAnimationFrame((ts) => this.loop(ts));
   }
@@ -121,6 +126,20 @@ class MiniCivilizationApp {
     document.querySelector('#hud-level strong').textContent = this.state.currentLevel;
     document.querySelector('#hud-tech strong').textContent = this.state.techStage.name;
     document.querySelector('#hud-score strong').textContent = this.state.score;
+  }
+
+  showNotification(message, kind = 'info') {
+    const container = document.getElementById('notification-container');
+    if (!container) return;
+
+    const toast = document.createElement('div');
+    toast.className = `toast ${kind}`;
+    toast.textContent = message;
+    container.appendChild(toast);
+
+    setTimeout(() => {
+      toast.remove();
+    }, 2600);
   }
 
   update(dt) {
