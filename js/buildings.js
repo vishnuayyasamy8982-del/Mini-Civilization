@@ -102,6 +102,7 @@ export class BuildingManager {
       row,
       x: tile.x,
       y: tile.y,
+      level: 1,
       progress: 0,
       completed: false
     });
@@ -136,13 +137,29 @@ export class BuildingManager {
     }
   }
 
+  upgradeAt(col, row) {
+    const b = this.buildings.find((item) => item.col === col && item.row === row && item.completed);
+    if (!b) return false;
+    if (b.level >= 2) {
+      this.resources.emitNotification(`${b.def.name} is already max level`, 'info');
+      return false;
+    }
+    const cost = { wood: 30, stone: 20, gold: 10 };
+    if (!this.resources.consume(cost, `Upgrade ${b.def.name}`)) return false;
+    b.level += 1;
+    this.state.addScore(80);
+    this.syncProductionRates();
+    this.resources.emitNotification(`${b.def.name} upgraded to Level ${b.level}!`, 'gain');
+    return true;
+  }
+
   syncProductionRates() {
     const multiplier = this.state.techStage.order >= 2 ? 1.5 : 1;
     const totals = { wood: 0, stone: 0, food: 0, gold: 0 };
     for (const b of this.buildings) {
       if (!b.completed) continue;
       for (const [res, amt] of Object.entries(b.def.production)) {
-        totals[res] += Math.round(amt * multiplier);
+        totals[res] += Math.round(amt * b.level * multiplier);
       }
     }
     this.resources.setProductionRates(totals);

@@ -267,6 +267,7 @@ class MiniCivilizationApp {
       this.population.update(dt);
       this.hazards.update(dt, this.worker);
       this.resources.tickProduction(dt);
+      this.checkWinLose();
       this.updateHUD();
     }
   }
@@ -332,6 +333,53 @@ class MiniCivilizationApp {
     this.camera.applyTransform(this.ctx);
     this.renderWorld();
     this.ctx.restore();
+  }
+
+  checkWinLose() {
+    if (this.remainingTime <= 0 || (this.settlement.established && this.settlement.health <= 0)) {
+      this.state.setMode(GAME_MODES.DEFEAT);
+      this.showEndOverlay('Defeat', 'Your settlement could not survive in time.');
+      return;
+    }
+
+    const level = this.levels.getCurrentLevel();
+    const obj = level.objectives;
+    const count = (type) => this.buildings.buildings.filter((b) => b.type === type && b.completed).length;
+
+    if (
+      this.settlement.established &&
+      count('house') >= obj.houses &&
+      count('farm') >= obj.farms &&
+      count('storage') >= obj.storage &&
+      count('research') >= obj.research
+    ) {
+      if (this.state.currentLevel < this.levels.getTotalLevels()) {
+        this.showNotification(`${level.name} Complete!`, 'gain');
+        this.loadLevel(this.state.currentLevel + 1);
+      } else {
+        this.state.setMode(GAME_MODES.VICTORY);
+        this.showEndOverlay('Victory!', `You conquered all 5 levels! Final Score: ${this.state.score}`);
+      }
+    }
+  }
+
+  showEndOverlay(title, subtitle) {
+    const overlay = document.getElementById('screen-overlay');
+    const titleEl = document.getElementById('overlay-title');
+    const subEl = document.getElementById('overlay-subtitle');
+    const btn = document.getElementById('btn-start');
+    if (overlay && titleEl && subEl && btn) {
+      titleEl.textContent = title;
+      subEl.textContent = subtitle;
+      btn.textContent = 'Play Again';
+      btn.onclick = () => {
+        this.state.reset();
+        this.loadLevel(1);
+        overlay.classList.add('hidden');
+        this.state.setMode(GAME_MODES.PLAYING);
+      };
+      overlay.classList.remove('hidden');
+    }
   }
 
   loop(timestamp) {

@@ -31,7 +31,7 @@ export const LEVEL_DEFINITIONS = [
   },
   {
     id: 4,
-    name: 'Level 4: Bronze Frontier',
+    name: 'Level 4: Age of Technology',
     gridCols: 22,
     gridRows: 13,
     timeLimitSeconds: 480,
