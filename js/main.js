@@ -346,8 +346,11 @@ class MiniCivilizationApp {
     const obj = level.objectives;
     const count = (type) => this.buildings.buildings.filter((b) => b.type === type && b.completed).length;
 
+    const stageOk = !level.requireStage2 || this.state.techStage.order >= 2;
+
     if (
       this.settlement.established &&
+      stageOk &&
       count('house') >= obj.houses &&
       count('farm') >= obj.farms &&
       count('storage') >= obj.storage &&
@@ -358,7 +361,10 @@ class MiniCivilizationApp {
         this.loadLevel(this.state.currentLevel + 1);
       } else {
         this.state.setMode(GAME_MODES.VICTORY);
-        this.showEndOverlay('Victory!', `You conquered all 5 levels! Final Score: ${this.state.score}`);
+        this.showEndOverlay(
+          'Ultimate Civilization Victory!',
+          `You mastered all 5 levels and built an Advanced Civilization! Final Score: ${this.state.score}`
+        );
       }
     }
   }

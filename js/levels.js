@@ -40,11 +40,12 @@ export const LEVEL_DEFINITIONS = [
   },
   {
     id: 5,
-    name: 'Level 5: Imperial Stronghold',
+    name: 'Level 5: The Ultimate Civilization',
     gridCols: 24,
     gridRows: 14,
     timeLimitSeconds: 540,
     targetScore: 2800,
+    requireStage2: true,
     objectives: { houses: 4, farms: 3, storage: 2, research: 2 }
   }
 ];
