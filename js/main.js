@@ -13,6 +13,7 @@ import { GatheringManager } from './gathering.js';
 import { PopulationManager } from './population.js';
 import { TechManager } from './tech.js';
 import { HazardManager } from './hazards.js';
+import { ScoreManager } from './scoring.js';
 
 class MiniCivilizationApp {
   constructor() {
@@ -82,6 +83,7 @@ class MiniCivilizationApp {
     this.population = new PopulationManager(this.resources, this.settlement, this.state);
     this.hazards = new HazardManager(this.map, this.settlement, this.resources);
     this.hazards.spawnForLevel(level.id);
+    this.scoring = new ScoreManager(this.state);
     this.remainingTime = level.timeLimitSeconds;
   }
 
@@ -356,13 +358,18 @@ class MiniCivilizationApp {
   }
 
   checkWinLose() {
+    const level = this.levels.getCurrentLevel();
+
     if (this.remainingTime <= 0 || (this.settlement.established && this.settlement.health <= 0)) {
+      const penalty = this.scoring.applyFailurePenalty(level.id);
       this.state.setMode(GAME_MODES.DEFEAT);
-      this.showEndOverlay('Defeat', 'Your settlement could not survive in time.');
+      this.showEndOverlay(
+        'Defeat',
+        `Your settlement could not survive in time (-${penalty} pts). Final Score: ${this.state.score}`
+      );
       return;
     }
 
-    const level = this.levels.getCurrentLevel();
     const obj = level.objectives;
     const count = (type) => this.buildings.buildings.filter((b) => b.type === type && b.completed).length;
 
@@ -376,8 +383,9 @@ class MiniCivilizationApp {
       count('storage') >= obj.storage &&
       count('research') >= obj.research
     ) {
+      const bonus = this.scoring.awardLevelCompletion(level.id, this.remainingTime);
       if (this.state.currentLevel < this.levels.getTotalLevels()) {
-        this.showNotification(`${level.name} Complete!`, 'gain');
+        this.showNotification(`${level.name} Complete! (+${bonus.totalBonus} pts)`, 'gain');
         this.loadLevel(this.state.currentLevel + 1);
       } else {
         this.state.setMode(GAME_MODES.VICTORY);
