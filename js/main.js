@@ -4,6 +4,7 @@ import { AssetManager } from './assets.js';
 import { LevelManager } from './levels.js';
 import { ResourceManager } from './resources.js';
 import { Camera } from './camera.js';
+import { Environment } from './environment.js';
 
 class MiniCivilizationApp {
   constructor() {
@@ -20,6 +21,7 @@ class MiniCivilizationApp {
     this.worldWidth = level.gridCols * tileSize;
     this.worldHeight = level.gridRows * tileSize;
     this.camera = new Camera(this.worldWidth, this.worldHeight);
+    this.environment = new Environment(level.gridCols, level.gridRows);
 
     this.keys = new Set();
     this.isDragging = false;
@@ -151,14 +153,10 @@ class MiniCivilizationApp {
   renderWorld() {
     const tileSize = GAME_CONFIG.CANVAS.TILE_SIZE;
 
-    // World terrain surface
-    const worldGrad = this.ctx.createLinearGradient(0, 0, this.worldWidth, this.worldHeight);
-    worldGrad.addColorStop(0, '#1e3a2f');
-    worldGrad.addColorStop(1, '#182c25');
-    this.ctx.fillStyle = worldGrad;
-    this.ctx.fillRect(0, 0, this.worldWidth, this.worldHeight);
+    // Render 2D civilization environment
+    this.environment.render(this.ctx, this.lastTimestamp / 1000);
 
-    // Strategy grid
+    // Subtle strategy grid overlay
     this.ctx.strokeStyle = GAME_CONFIG.CANVAS.GRID_COLOR;
     this.ctx.lineWidth = 1;
 
