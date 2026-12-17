@@ -8,6 +8,7 @@ import { CivilizationMap } from './map.js';
 import { InputController } from './controls.js';
 import { Worker } from './worker.js';
 import { Settlement } from './settlement.js';
+import { BuildingManager } from './buildings.js';
 
 class MiniCivilizationApp {
   constructor() {
@@ -27,11 +28,16 @@ class MiniCivilizationApp {
     this.map = CivilizationMap.forLevel(level);
     this.worker = new Worker(this.map, 5, 5);
     this.settlement = new Settlement(this.map, this.resources, this.state);
+    this.buildings = new BuildingManager(this.map, this.resources, this.state);
     this.lastTimestamp = 0;
 
     this.controls = new InputController(this.canvas, this.camera, this.map, {
       onTileSelect: (tile) => {
-        const status = tile.blocked ? 'Blocked' : tile.buildable ? 'Buildable' : 'Terrain';
+        if (this.buildings.selectedType) {
+          this.buildings.placeSelected(tile.col, tile.row);
+          return;
+        }
+        const status = tile.blocked ? 'Blocked' : tile.occupied ? 'Occupied' : tile.buildable ? 'Buildable' : 'Terrain';
         this.showNotification(`Selected (${tile.col}, ${tile.row}) — ${status}`, 'info');
       },
       onMoveTarget: (worldPos) => {
@@ -89,6 +95,15 @@ class MiniCivilizationApp {
       if (this.settlement.advanceTechStage()) {
         this.updateHUD();
       }
+    });
+
+    const buildButtons = document.querySelectorAll('.btn-build');
+    buildButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const typeId = btn.dataset.building;
+        const active = this.buildings.selectBuildingType(typeId);
+        buildButtons.forEach((b) => b.classList.toggle('active', b.dataset.building === active));
+      });
     });
   }
 
@@ -194,6 +209,8 @@ class MiniCivilizationApp {
 
     if (this.state.mode === GAME_MODES.PLAYING) {
       this.state.elapsedTime += dt;
+      this.buildings.update(dt);
+      this.resources.tickProduction(dt);
     }
   }
 
@@ -214,6 +231,9 @@ class MiniCivilizationApp {
 
     // Render settlement & Town Hall
     this.settlement.render(this.ctx);
+
+    // Render buildings & construction animations
+    this.buildings.render(this.ctx, this.lastTimestamp / 1000);
 
     // Render controllable civilization worker
     this.worker.render(this.ctx);
