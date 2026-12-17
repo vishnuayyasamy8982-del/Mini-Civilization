@@ -15,6 +15,7 @@ export class CivilizationMap {
     this.environment = new Environment(this.cols, this.rows);
     this.tiles = [];
     this.hoveredTile = null;
+    this.selectedTile = null;
     this.buildTileGrid();
   }
 
@@ -131,8 +132,24 @@ export class CivilizationMap {
     this.hoveredTile = tile;
   }
 
+  setSelectedTile(tile) {
+    this.selectedTile = tile;
+  }
+
   render(ctx, time = 0) {
     this.environment.render(ctx, time);
+
+    // Highlight selected tile
+    if (this.selectedTile) {
+      const { x, y } = this.selectedTile;
+      ctx.save();
+      ctx.strokeStyle = '#facc15';
+      ctx.fillStyle = 'rgba(250, 204, 21, 0.18)';
+      ctx.lineWidth = 2.5;
+      ctx.fillRect(x, y, this.tileSize, this.tileSize);
+      ctx.strokeRect(x + 1, y + 1, this.tileSize - 2, this.tileSize - 2);
+      ctx.restore();
+    }
 
     // Highlight hovered tile with coordinate feedback
     if (this.hoveredTile) {

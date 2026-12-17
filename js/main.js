@@ -5,6 +5,8 @@ import { LevelManager } from './levels.js';
 import { ResourceManager } from './resources.js';
 import { Camera } from './camera.js';
 import { CivilizationMap } from './map.js';
+import { InputController } from './controls.js';
+import { Worker } from './worker.js';
 
 class MiniCivilizationApp {
   constructor() {
@@ -22,14 +24,26 @@ class MiniCivilizationApp {
     this.worldHeight = level.gridRows * tileSize;
     this.camera = new Camera(this.worldWidth, this.worldHeight);
     this.map = CivilizationMap.forLevel(level);
-
-    this.keys = new Set();
-    this.isDragging = false;
-    this.lastPointer = { x: 0, y: 0 };
+    this.worker = new Worker(this.map, 5, 5);
     this.lastTimestamp = 0;
 
+    this.controls = new InputController(this.canvas, this.camera, this.map, {
+      onTileSelect: (tile) => {
+        const status = tile.blocked ? 'Blocked' : tile.buildable ? 'Buildable' : 'Terrain';
+        this.showNotification(`Selected (${tile.col}, ${tile.row}) — ${status}`, 'info');
+      },
+      onMoveTarget: (worldPos) => {
+        this.worker.setMoveTarget(worldPos.x, worldPos.y);
+      },
+      onTogglePause: () => {
+        const nextMode =
+          this.state.mode === GAME_MODES.PLAYING ? GAME_MODES.PAUSED : GAME_MODES.PLAYING;
+        this.state.setMode(nextMode);
+        this.showNotification(nextMode === GAME_MODES.PAUSED ? 'Game Paused' : 'Game Resumed');
+      }
+    });
+
     this.bindUI();
-    this.bindInput();
     this.resizeCanvas();
     this.updateHUD();
 
@@ -143,19 +157,8 @@ class MiniCivilizationApp {
   }
 
   update(dt) {
-    const panSpeed = 420 * dt;
-    let dx = 0;
-    let dy = 0;
-
-    if (this.keys.has('w') || this.keys.has('arrowup')) dy -= panSpeed;
-    if (this.keys.has('s') || this.keys.has('arrowdown')) dy += panSpeed;
-    if (this.keys.has('a') || this.keys.has('arrowleft')) dx -= panSpeed;
-    if (this.keys.has('d') || this.keys.has('arrowright')) dx += panSpeed;
-
-    if (dx !== 0 || dy !== 0) {
-      this.camera.pan(dx, dy);
-    }
-
+    const moveDir = this.controls.getMovementDirection();
+    this.worker.update(dt, moveDir);
     this.camera.update(dt);
 
     if (this.state.mode === GAME_MODES.PLAYING) {
@@ -177,6 +180,9 @@ class MiniCivilizationApp {
 
     // Render 2D civilization map
     this.map.render(this.ctx, this.lastTimestamp / 1000);
+
+    // Render controllable civilization worker
+    this.worker.render(this.ctx);
 
     // Subtle strategy grid overlay
     this.ctx.strokeStyle = GAME_CONFIG.CANVAS.GRID_COLOR;
