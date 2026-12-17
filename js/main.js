@@ -12,6 +12,7 @@ import { BuildingManager } from './buildings.js';
 import { GatheringManager } from './gathering.js';
 import { PopulationManager } from './population.js';
 import { TechManager } from './tech.js';
+import { HazardManager } from './hazards.js';
 
 class MiniCivilizationApp {
   constructor() {
@@ -35,6 +36,9 @@ class MiniCivilizationApp {
     this.buildings = new BuildingManager(this.map, this.resources, this.state, this.tech);
     this.gathering = new GatheringManager(this.map, this.resources, this.state);
     this.population = new PopulationManager(this.resources, this.settlement, this.state);
+    this.hazards = new HazardManager(this.map, this.settlement, this.resources);
+    this.hazards.spawnForLevel(level.id);
+    this.remainingTime = level.timeLimitSeconds;
     this.lastTimestamp = 0;
 
     this.controls = new InputController(this.canvas, this.camera, this.map, {
@@ -202,6 +206,20 @@ class MiniCivilizationApp {
     const progEl = document.querySelector('#hud-settlement-prog strong');
     if (hpEl) hpEl.textContent = info.established ? `${info.health}/${info.maxHealth}` : '--';
     if (progEl) progEl.textContent = `${info.progress}%`;
+
+    const timerEl = document.querySelector('#hud-timer strong');
+    if (timerEl) {
+      const mins = Math.floor(Math.max(0, this.remainingTime) / 60);
+      const secs = Math.floor(Math.max(0, this.remainingTime) % 60);
+      timerEl.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+
+    const houses = this.buildings.buildings.filter((b) => b.type === 'house' && b.completed).length;
+    const farms = this.buildings.buildings.filter((b) => b.type === 'farm' && b.completed).length;
+    const t1El = document.querySelector('#hud-target-1 strong');
+    const t2El = document.querySelector('#hud-target-2 strong');
+    if (t1El) t1El.textContent = `Houses ${houses}/2`;
+    if (t2El) t2El.textContent = `Farms ${farms}/2`;
   }
 
   showNotification(message, kind = 'info') {
@@ -225,11 +243,14 @@ class MiniCivilizationApp {
 
     if (this.state.mode === GAME_MODES.PLAYING) {
       this.state.elapsedTime += dt;
+      this.remainingTime = Math.max(0, this.remainingTime - dt);
       this.settlement.update(dt);
       this.buildings.update(dt);
       this.gathering.update(dt);
       this.population.update(dt);
+      this.hazards.update(dt, this.worker);
       this.resources.tickProduction(dt);
+      this.updateHUD();
     }
   }
 
@@ -256,6 +277,9 @@ class MiniCivilizationApp {
 
     // Render resource gathering nodes, progress & floating feedback
     this.gathering.render(this.ctx, this.lastTimestamp / 1000);
+
+    // Render moving environmental hazards
+    this.hazards.render(this.ctx, this.lastTimestamp / 1000);
 
     // Render controllable civilization worker
     this.worker.render(this.ctx);
