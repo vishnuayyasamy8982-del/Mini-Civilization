@@ -4,7 +4,7 @@ import { AssetManager } from './assets.js';
 import { LevelManager } from './levels.js';
 import { ResourceManager } from './resources.js';
 import { Camera } from './camera.js';
-import { Environment } from './environment.js';
+import { CivilizationMap } from './map.js';
 
 class MiniCivilizationApp {
   constructor() {
@@ -21,7 +21,7 @@ class MiniCivilizationApp {
     this.worldWidth = level.gridCols * tileSize;
     this.worldHeight = level.gridRows * tileSize;
     this.camera = new Camera(this.worldWidth, this.worldHeight);
-    this.environment = new Environment(level.gridCols, level.gridRows);
+    this.map = CivilizationMap.forLevel(level);
 
     this.keys = new Set();
     this.isDragging = false;
@@ -64,6 +64,9 @@ class MiniCivilizationApp {
     });
 
     this.canvas.addEventListener('pointermove', (e) => {
+      const hovered = this.map.screenToTile(e.clientX, e.clientY, this.camera);
+      this.map.setHoveredTile(hovered);
+
       if (!this.isDragging) return;
       const dx = this.lastPointer.x - e.clientX;
       const dy = this.lastPointer.y - e.clientY;
@@ -153,8 +156,8 @@ class MiniCivilizationApp {
   renderWorld() {
     const tileSize = GAME_CONFIG.CANVAS.TILE_SIZE;
 
-    // Render 2D civilization environment
-    this.environment.render(this.ctx, this.lastTimestamp / 1000);
+    // Render 2D civilization map
+    this.map.render(this.ctx, this.lastTimestamp / 1000);
 
     // Subtle strategy grid overlay
     this.ctx.strokeStyle = GAME_CONFIG.CANVAS.GRID_COLOR;
