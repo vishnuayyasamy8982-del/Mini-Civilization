@@ -96,6 +96,29 @@
   background: var(--accent-hover);
 }
 
+.action-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.btn-action {
+  background: #334155;
+  color: var(--text-primary);
+  border: 1px solid #475569;
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.btn-action:hover {
+  background: #475569;
+  border-color: var(--accent);
+}
+
 @media (max-width: 640px) {
   .hud-panel {
     padding: 6px 10px;

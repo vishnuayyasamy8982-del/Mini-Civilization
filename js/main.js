@@ -7,6 +7,7 @@ import { Camera } from './camera.js';
 import { CivilizationMap } from './map.js';
 import { InputController } from './controls.js';
 import { Worker } from './worker.js';
+import { Settlement } from './settlement.js';
 
 class MiniCivilizationApp {
   constructor() {
@@ -25,6 +26,7 @@ class MiniCivilizationApp {
     this.camera = new Camera(this.worldWidth, this.worldHeight);
     this.map = CivilizationMap.forLevel(level);
     this.worker = new Worker(this.map, 5, 5);
+    this.settlement = new Settlement(this.map, this.resources, this.state);
     this.lastTimestamp = 0;
 
     this.controls = new InputController(this.canvas, this.camera, this.map, {
@@ -65,6 +67,29 @@ class MiniCivilizationApp {
         this.state.setMode(GAME_MODES.PLAYING);
       });
     }
+
+    document.getElementById('btn-establish')?.addEventListener('click', () => {
+      const tile = this.map.selectedTile;
+      if (!tile) {
+        this.showNotification('Select a buildable tile first', 'error');
+        return;
+      }
+      if (this.settlement.establish(tile.col, tile.row)) {
+        this.updateHUD();
+      }
+    });
+
+    document.getElementById('btn-expand')?.addEventListener('click', () => {
+      if (this.settlement.expand()) {
+        this.updateHUD();
+      }
+    });
+
+    document.getElementById('btn-advance-tech')?.addEventListener('click', () => {
+      if (this.settlement.advanceTechStage()) {
+        this.updateHUD();
+      }
+    });
   }
 
   bindInput() {
@@ -140,6 +165,12 @@ class MiniCivilizationApp {
     document.querySelector('#hud-level strong').textContent = this.state.currentLevel;
     document.querySelector('#hud-tech strong').textContent = this.state.techStage.name;
     document.querySelector('#hud-score strong').textContent = this.state.score;
+
+    const info = this.settlement.getInfo();
+    const hpEl = document.querySelector('#hud-settlement-hp strong');
+    const progEl = document.querySelector('#hud-settlement-prog strong');
+    if (hpEl) hpEl.textContent = info.established ? `${info.health}/${info.maxHealth}` : '--';
+    if (progEl) progEl.textContent = `${info.progress}%`;
   }
 
   showNotification(message, kind = 'info') {
@@ -180,6 +211,9 @@ class MiniCivilizationApp {
 
     // Render 2D civilization map
     this.map.render(this.ctx, this.lastTimestamp / 1000);
+
+    // Render settlement & Town Hall
+    this.settlement.render(this.ctx);
 
     // Render controllable civilization worker
     this.worker.render(this.ctx);
