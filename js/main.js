@@ -14,6 +14,8 @@ import { PopulationManager } from './population.js';
 import { TechManager } from './tech.js';
 import { HazardManager } from './hazards.js';
 import { ScoreManager } from './scoring.js';
+import { SoundManager } from './audio.js';
+import { ParticleSystem } from './particles.js';
 
 class MiniCivilizationApp {
   constructor() {
@@ -36,7 +38,10 @@ class MiniCivilizationApp {
             this.showNotification('Tile blocked by a moving obstacle!', 'error');
             return;
           }
-          this.buildings.placeSelected(tile.col, tile.row);
+          if (this.buildings.placeSelected(tile.col, tile.row)) {
+            this.sound.playBuild();
+            this.particles.emit(tile.x + 24, tile.y + 24, '#facc15', 12);
+          }
           return;
         }
         const status = tile.blocked ? 'Blocked' : tile.occupied ? 'Occupied' : tile.buildable ? 'Buildable' : 'Terrain';
@@ -58,6 +63,8 @@ class MiniCivilizationApp {
 
     this.showGrid = true;
     this.showToasts = true;
+    this.sound = new SoundManager();
+    this.particles = new ParticleSystem();
     this.bindUI();
     this.resizeCanvas();
     this.updateHUD();
@@ -109,10 +116,28 @@ class MiniCivilizationApp {
 
     if (startBtn && overlay) {
       startBtn.addEventListener('click', () => {
+        this.sound.playClick();
+        this.sound.startMusic();
         overlay.classList.add('hidden');
         this.state.setMode(GAME_MODES.PLAYING);
       });
     }
+
+    document.querySelectorAll('button').forEach((btn) => {
+      if (btn.id !== 'btn-start') {
+        btn.addEventListener('click', () => this.sound.playClick());
+      }
+    });
+
+    document.getElementById('opt-music')?.addEventListener('change', (e) => {
+      this.sound.musicEnabled = e.target.checked;
+      if (e.target.checked) this.sound.startMusic();
+      else this.sound.stopMusic();
+    });
+
+    document.getElementById('opt-sfx')?.addEventListener('change', (e) => {
+      this.sound.sfxEnabled = e.target.checked;
+    });
 
     document.getElementById('btn-level-select')?.addEventListener('click', () => {
       actionsPanel?.classList.add('hidden');
@@ -347,6 +372,7 @@ class MiniCivilizationApp {
       this.gathering.update(dt);
       this.population.update(dt);
       this.hazards.update(dt, this.worker);
+      this.particles.update(dt);
       this.resources.tickProduction(dt);
       this.checkWinLose();
       this.updateHUD();
@@ -382,6 +408,9 @@ class MiniCivilizationApp {
 
     // Render controllable civilization worker
     this.worker.render(this.ctx);
+
+    // Render particle effects
+    this.particles.render(this.ctx);
 
     // Subtle strategy grid overlay
     if (this.showGrid) {
@@ -427,6 +456,7 @@ class MiniCivilizationApp {
       (this.resources.get('food') <= 0 && this.resources.get('population') <= 0)
     ) {
       const penalty = this.scoring.applyFailurePenalty(level.id);
+      this.sound.playDefeat();
       this.state.setMode(GAME_MODES.DEFEAT);
       this.showEndOverlay(
         'Defeat',
@@ -452,6 +482,7 @@ class MiniCivilizationApp {
       count('research') >= obj.research
     ) {
       const bonus = this.scoring.awardLevelCompletion(level.id, this.remainingTime);
+      this.sound.playVictory();
       if (this.state.currentLevel < this.levels.getTotalLevels()) {
         this.state.setMode(GAME_MODES.VICTORY);
         this.showEndOverlay(
