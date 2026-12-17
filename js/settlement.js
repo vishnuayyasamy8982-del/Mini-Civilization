@@ -5,10 +5,11 @@ import { GAME_CONFIG } from './config.js';
  * expansion, health, development progress, and technology stage progression.
  */
 export class Settlement {
-  constructor(map, resources, state) {
+  constructor(map, resources, state, tech = null) {
     this.map = map;
     this.resources = resources;
     this.state = state;
+    this.tech = tech;
     this.tileSize = GAME_CONFIG.CANVAS.TILE_SIZE;
 
     this.established = false;
@@ -75,6 +76,10 @@ export class Settlement {
   advanceTechStage() {
     if (!this.established) {
       this.resources.emitNotification('Establish a Town Hall first', 'error');
+      return false;
+    }
+    if (this.tech && !this.tech.canAdvanceToStage2()) {
+      this.resources.emitNotification('Complete Basic Civilization (House, Farm, Storage) first', 'error');
       return false;
     }
     if (this.state.techStage.id === GAME_CONFIG.TECH_STAGES.BRONZE_AGE.id) {

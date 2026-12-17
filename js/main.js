@@ -11,6 +11,7 @@ import { Settlement } from './settlement.js';
 import { BuildingManager } from './buildings.js';
 import { GatheringManager } from './gathering.js';
 import { PopulationManager } from './population.js';
+import { TechManager } from './tech.js';
 
 class MiniCivilizationApp {
   constructor() {
@@ -29,8 +30,9 @@ class MiniCivilizationApp {
     this.camera = new Camera(this.worldWidth, this.worldHeight);
     this.map = CivilizationMap.forLevel(level);
     this.worker = new Worker(this.map, 5, 5);
-    this.settlement = new Settlement(this.map, this.resources, this.state);
-    this.buildings = new BuildingManager(this.map, this.resources, this.state);
+    this.tech = new TechManager(this.state, this.resources);
+    this.settlement = new Settlement(this.map, this.resources, this.state, this.tech);
+    this.buildings = new BuildingManager(this.map, this.resources, this.state, this.tech);
     this.gathering = new GatheringManager(this.map, this.resources, this.state);
     this.population = new PopulationManager(this.resources, this.settlement, this.state);
     this.lastTimestamp = 0;
@@ -190,7 +192,8 @@ class MiniCivilizationApp {
     document.querySelector('#res-pop strong').textContent = `${res.population}/${res.maxPopulation} (W:${avail})`;
 
     document.querySelector('#hud-level strong').textContent = this.state.currentLevel;
-    document.querySelector('#hud-tech strong').textContent = this.state.techStage.name;
+    const techProg = this.tech ? this.tech.getProgress() : { done: 0, total: 3 };
+    document.querySelector('#hud-tech strong').textContent = `${this.state.techStage.name} (${techProg.done}/${techProg.total})`;
     document.querySelector('#hud-score strong').textContent = this.state.score;
 
     const info = this.settlement.getInfo();

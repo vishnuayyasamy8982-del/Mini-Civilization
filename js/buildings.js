@@ -58,10 +58,11 @@ export const BUILDING_TYPES = {
  * resource production, and rendering.
  */
 export class BuildingManager {
-  constructor(map, resources, state) {
+  constructor(map, resources, state, tech = null) {
     this.map = map;
     this.resources = resources;
     this.state = state;
+    this.tech = tech;
     this.tileSize = GAME_CONFIG.CANVAS.TILE_SIZE;
 
     this.selectedType = null;
@@ -69,6 +70,10 @@ export class BuildingManager {
   }
 
   selectBuildingType(typeId) {
+    if (this.tech && !this.tech.isBuildingUnlocked(typeId)) {
+      this.resources.emitNotification('Unlock Stage 2 to build this!', 'error');
+      return this.selectedType;
+    }
     this.selectedType = this.selectedType === typeId ? null : typeId;
     return this.selectedType;
   }
@@ -121,6 +126,7 @@ export class BuildingManager {
           this.resources.notify();
         }
         this.state.addScore(b.def.score);
+        this.tech?.recordBuildingCompleted(b.type);
         this.resources.emitNotification(`${b.def.name} completed!`, 'gain');
       }
     }
