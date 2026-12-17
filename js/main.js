@@ -9,6 +9,7 @@ import { InputController } from './controls.js';
 import { Worker } from './worker.js';
 import { Settlement } from './settlement.js';
 import { BuildingManager } from './buildings.js';
+import { GatheringManager } from './gathering.js';
 
 class MiniCivilizationApp {
   constructor() {
@@ -29,6 +30,7 @@ class MiniCivilizationApp {
     this.worker = new Worker(this.map, 5, 5);
     this.settlement = new Settlement(this.map, this.resources, this.state);
     this.buildings = new BuildingManager(this.map, this.resources, this.state);
+    this.gathering = new GatheringManager(this.map, this.resources, this.state);
     this.lastTimestamp = 0;
 
     this.controls = new InputController(this.canvas, this.camera, this.map, {
@@ -42,6 +44,9 @@ class MiniCivilizationApp {
       },
       onMoveTarget: (worldPos) => {
         this.worker.setMoveTarget(worldPos.x, worldPos.y);
+      },
+      onGather: () => {
+        this.gathering.startGatherNearWorker(this.worker);
       },
       onTogglePause: () => {
         const nextMode =
@@ -73,6 +78,10 @@ class MiniCivilizationApp {
         this.state.setMode(GAME_MODES.PLAYING);
       });
     }
+
+    document.getElementById('btn-gather')?.addEventListener('click', () => {
+      this.gathering.startGatherNearWorker(this.worker);
+    });
 
     document.getElementById('btn-establish')?.addEventListener('click', () => {
       const tile = this.map.selectedTile;
@@ -210,6 +219,7 @@ class MiniCivilizationApp {
     if (this.state.mode === GAME_MODES.PLAYING) {
       this.state.elapsedTime += dt;
       this.buildings.update(dt);
+      this.gathering.update(dt);
       this.resources.tickProduction(dt);
     }
   }
@@ -234,6 +244,9 @@ class MiniCivilizationApp {
 
     // Render buildings & construction animations
     this.buildings.render(this.ctx, this.lastTimestamp / 1000);
+
+    // Render resource gathering nodes, progress & floating feedback
+    this.gathering.render(this.ctx, this.lastTimestamp / 1000);
 
     // Render controllable civilization worker
     this.worker.render(this.ctx);

@@ -50,6 +50,8 @@ export class InputController {
     } else if (key === 'escape') {
       this.map.setSelectedTile(null);
       this.callbacks.onCancel?.();
+    } else if (key === 'e') {
+      this.callbacks.onGather?.();
     } else if (key >= '1' && key <= '5') {
       this.callbacks.onQuickSlot?.(Number(key));
     }
