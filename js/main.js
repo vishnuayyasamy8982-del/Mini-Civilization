@@ -56,6 +56,8 @@ class MiniCivilizationApp {
       }
     });
 
+    this.showGrid = true;
+    this.showToasts = true;
     this.bindUI();
     this.resizeCanvas();
     this.updateHUD();
@@ -101,12 +103,68 @@ class MiniCivilizationApp {
   bindUI() {
     const startBtn = document.getElementById('btn-start');
     const overlay = document.getElementById('screen-overlay');
+    const actionsPanel = document.getElementById('overlay-actions');
+    const levelPanel = document.getElementById('level-select-panel');
+    const settingsPanel = document.getElementById('settings-panel');
+
     if (startBtn && overlay) {
       startBtn.addEventListener('click', () => {
         overlay.classList.add('hidden');
         this.state.setMode(GAME_MODES.PLAYING);
       });
     }
+
+    document.getElementById('btn-level-select')?.addEventListener('click', () => {
+      actionsPanel?.classList.add('hidden');
+      levelPanel?.classList.remove('hidden');
+    });
+
+    document.getElementById('btn-level-back')?.addEventListener('click', () => {
+      levelPanel?.classList.add('hidden');
+      actionsPanel?.classList.remove('hidden');
+    });
+
+    document.querySelectorAll('.btn-level').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const lvl = Number(btn.dataset.level);
+        this.loadLevel(lvl);
+        levelPanel?.classList.add('hidden');
+        actionsPanel?.classList.remove('hidden');
+        overlay?.classList.add('hidden');
+        this.state.setMode(GAME_MODES.PLAYING);
+      });
+    });
+
+    document.getElementById('btn-settings')?.addEventListener('click', () => {
+      actionsPanel?.classList.add('hidden');
+      settingsPanel?.classList.remove('hidden');
+    });
+
+    document.getElementById('btn-settings-back')?.addEventListener('click', () => {
+      settingsPanel?.classList.add('hidden');
+      actionsPanel?.classList.remove('hidden');
+    });
+
+    document.getElementById('opt-grid')?.addEventListener('change', (e) => {
+      this.showGrid = e.target.checked;
+    });
+
+    document.getElementById('opt-toasts')?.addEventListener('change', (e) => {
+      this.showToasts = e.target.checked;
+    });
+
+    document.getElementById('btn-pause')?.addEventListener('click', () => {
+      if (this.state.mode === GAME_MODES.PLAYING) {
+        this.state.setMode(GAME_MODES.PAUSED);
+        document.getElementById('overlay-title').textContent = 'Game Paused';
+        document.getElementById('overlay-subtitle').textContent = 'Take a break or resume your civilization.';
+        startBtn.textContent = 'Resume';
+        overlay?.classList.remove('hidden');
+      } else if (this.state.mode === GAME_MODES.PAUSED) {
+        overlay?.classList.add('hidden');
+        this.state.setMode(GAME_MODES.PLAYING);
+      }
+    });
 
     document.getElementById('btn-gather')?.addEventListener('click', () => {
       this.gathering.startGatherNearWorker(this.worker);
@@ -262,6 +320,7 @@ class MiniCivilizationApp {
   }
 
   showNotification(message, kind = 'info') {
+    if (!this.showToasts) return;
     const container = document.getElementById('notification-container');
     if (!container) return;
 
@@ -325,21 +384,23 @@ class MiniCivilizationApp {
     this.worker.render(this.ctx);
 
     // Subtle strategy grid overlay
-    this.ctx.strokeStyle = GAME_CONFIG.CANVAS.GRID_COLOR;
-    this.ctx.lineWidth = 1;
+    if (this.showGrid) {
+      this.ctx.strokeStyle = GAME_CONFIG.CANVAS.GRID_COLOR;
+      this.ctx.lineWidth = 1;
 
-    for (let x = 0; x <= this.worldWidth; x += tileSize) {
-      this.ctx.beginPath();
-      this.ctx.moveTo(x, 0);
-      this.ctx.lineTo(x, this.worldHeight);
-      this.ctx.stroke();
-    }
+      for (let x = 0; x <= this.worldWidth; x += tileSize) {
+        this.ctx.beginPath();
+        this.ctx.moveTo(x, 0);
+        this.ctx.lineTo(x, this.worldHeight);
+        this.ctx.stroke();
+      }
 
-    for (let y = 0; y <= this.worldHeight; y += tileSize) {
-      this.ctx.beginPath();
-      this.ctx.moveTo(0, y);
-      this.ctx.lineTo(this.worldWidth, y);
-      this.ctx.stroke();
+      for (let y = 0; y <= this.worldHeight; y += tileSize) {
+        this.ctx.beginPath();
+        this.ctx.moveTo(0, y);
+        this.ctx.lineTo(this.worldWidth, y);
+        this.ctx.stroke();
+      }
     }
 
     // World boundary

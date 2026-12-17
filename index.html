@@ -25,6 +25,7 @@
         <span class="hud-item" id="hud-tech">Age: <strong>Stone Age</strong></span>
         <span class="hud-item" id="hud-timer">Time: <strong>00:00</strong></span>
         <span class="hud-item" id="hud-score">Score: <strong>0</strong></span>
+        <button id="btn-pause" class="btn-action">Pause</button>
       </div>
     </header>
 
@@ -58,9 +59,26 @@
       <div class="overlay-card">
         <h1 id="overlay-title">Mini Civilization</h1>
         <p id="overlay-subtitle">2D Strategy &amp; Settlement Builder</p>
-        <div id="overlay-actions">
+        <div id="overlay-actions" class="menu-stack">
           <button id="btn-start" class="btn-primary">Start Game</button>
+          <button id="btn-level-select" class="btn-action">Select Level</button>
+          <button id="btn-settings" class="btn-action">Settings</button>
           <button id="btn-next-level" class="btn-primary hidden">Next Level</button>
+        </div>
+
+        <div id="level-select-panel" class="menu-stack hidden">
+          <button class="btn-action btn-level" data-level="1">Level 1: First Settlement</button>
+          <button class="btn-action btn-level" data-level="2">Level 2: Expanding Civilization</button>
+          <button class="btn-action btn-level" data-level="3">Level 3: The Growing Kingdom</button>
+          <button class="btn-action btn-level" data-level="4">Level 4: Age of Technology</button>
+          <button class="btn-action btn-level" data-level="5">Level 5: The Ultimate Civilization</button>
+          <button id="btn-level-back" class="btn-primary">Back</button>
+        </div>
+
+        <div id="settings-panel" class="menu-stack hidden">
+          <label class="setting-row"><input type="checkbox" id="opt-grid" checked /> Show Strategy Grid</label>
+          <label class="setting-row"><input type="checkbox" id="opt-toasts" checked /> Show Notifications</label>
+          <button id="btn-settings-back" class="btn-primary">Back</button>
         </div>
       </div>
     </div>
