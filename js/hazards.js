@@ -1,8 +1,22 @@
 import { GAME_CONFIG } from './config.js';
 
+export const OBSTACLE_TYPES = {
+  STORM: { id: 'storm', color: '#38bdf8', glow: 'rgba(56, 189, 248, 0.28)', speed: 60, radius: 15 },
+  ROCKSLIDE: { id: 'rockslide', color: '#94a3b8', glow: 'rgba(148, 163, 184, 0.28)', speed: 45, radius: 16 },
+  RAIDER: { id: 'raider', color: '#ef4444', glow: 'rgba(239, 68, 68, 0.28)', speed: 80, radius: 14 }
+};
+
+const LEVEL_OBSTACLE_CONFIG = {
+  1: [],
+  2: ['STORM', 'ROCKSLIDE'],
+  3: ['STORM', 'ROCKSLIDE', 'RAIDER'],
+  4: ['STORM', 'ROCKSLIDE', 'RAIDER', 'STORM'],
+  5: ['STORM', 'ROCKSLIDE', 'RAIDER', 'RAIDER', 'ROCKSLIDE']
+};
+
 /**
- * Manages moving environmental hazards (e.g., storms/rockslides)
- * that patrol the map and damage the settlement or worker on contact.
+ * Manages dynamic moving obstacles, environmental hazards,
+ * level-specific obstacle configurations, and collision detection.
  */
 export class HazardManager {
   constructor(map, settlement, resources) {
@@ -16,16 +30,27 @@ export class HazardManager {
 
   spawnForLevel(levelId) {
     this.hazards = [];
-    const count = Math.max(0, levelId - 1); // 0 in Level 1, 1+ in Level 2+
-    for (let i = 0; i < count; i++) {
+    const types = LEVEL_OBSTACLE_CONFIG[levelId] || [];
+    types.forEach((typeKey, i) => {
+      const def = OBSTACLE_TYPES[typeKey] || OBSTACLE_TYPES.STORM;
+      const dirX = i % 2 === 0 ? 1 : -1;
+      const dirY = i % 3 === 0 ? 1 : -1;
       this.hazards.push({
-        x: (4 + i * 4) * this.tileSize,
-        y: (3 + i * 2) * this.tileSize,
-        vx: 55 + i * 15,
-        vy: 35 + i * 10,
-        radius: 14
+        type: def.id,
+        def,
+        x: ((3 + i * 3) % Math.max(4, this.map.cols - 2)) * this.tileSize,
+        y: ((2 + i * 2) % Math.max(4, this.map.rows - 2)) * this.tileSize,
+        vx: def.speed * dirX,
+        vy: def.speed * 0.7 * dirY,
+        radius: def.radius
       });
-    }
+    });
+  }
+
+  isTileBlockedByObstacle(col, row) {
+    const tx = col * this.tileSize + this.tileSize / 2;
+    const ty = row * this.tileSize + this.tileSize / 2;
+    return this.hazards.some((h) => Math.hypot(h.x - tx, h.y - ty) < this.tileSize * 0.75);
   }
 
   update(dt, worker) {
@@ -49,24 +74,24 @@ export class HazardManager {
         h.y = Math.max(h.radius, Math.min(maxH - h.radius, h.y));
       }
 
-      // Check collision with Town Hall
+      // Collision with Town Hall
       if (this.settlement.established && this.settlement.townHall && this.damageCooldown === 0) {
         const thX = this.settlement.townHall.x + this.tileSize / 2;
         const thY = this.settlement.townHall.y + this.tileSize / 2;
         if (Math.hypot(h.x - thX, h.y - thY) < h.radius + 16) {
           this.settlement.damage(10);
           this.damageCooldown = 2.0;
-          this.resources.emitNotification('Hazard hit Town Hall! (-10 HP)', 'error');
+          this.resources.emitNotification(`${h.type.toUpperCase()} hit Town Hall! (-10 HP)`, 'error');
         }
       }
 
-      // Check collision with Worker
+      // Collision with Worker
       if (worker && this.damageCooldown === 0) {
         const wx = worker.x + worker.size / 2;
         const wy = worker.y + worker.size / 2;
         if (Math.hypot(h.x - wx, h.y - wy) < h.radius + worker.size / 2) {
           this.damageCooldown = 1.5;
-          this.resources.emitNotification('Watch out for moving hazards!', 'error');
+          this.resources.emitNotification(`Avoid ${h.type} obstacle!`, 'error');
         }
       }
     }
@@ -76,18 +101,18 @@ export class HazardManager {
     ctx.save();
     for (const h of this.hazards) {
       const pulse = 1 + 0.12 * Math.sin(time * 6);
-      ctx.fillStyle = 'rgba(239, 68, 68, 0.28)';
+      ctx.fillStyle = h.def.glow;
       ctx.beginPath();
       ctx.arc(h.x, h.y, h.radius * 1.4 * pulse, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.fillStyle = '#ef4444';
+      ctx.fillStyle = h.def.color;
       ctx.beginPath();
       ctx.arc(h.x, h.y, h.radius * 0.75, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.strokeStyle = '#fca5a5';
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#f8fafc';
+      ctx.lineWidth = 1.5;
       ctx.stroke();
     }
     ctx.restore();

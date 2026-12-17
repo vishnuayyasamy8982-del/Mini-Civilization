@@ -31,6 +31,10 @@ class MiniCivilizationApp {
     this.controls = new InputController(this.canvas, this.camera, this.map, {
       onTileSelect: (tile) => {
         if (this.buildings.selectedType) {
+          if (this.hazards.isTileBlockedByObstacle(tile.col, tile.row)) {
+            this.showNotification('Tile blocked by a moving obstacle!', 'error');
+            return;
+          }
           this.buildings.placeSelected(tile.col, tile.row);
           return;
         }
