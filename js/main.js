@@ -25,20 +25,7 @@ class MiniCivilizationApp {
     this.resources = new ResourceManager();
 
     const level = this.levels.getCurrentLevel();
-    const tileSize = GAME_CONFIG.CANVAS.TILE_SIZE;
-    this.worldWidth = level.gridCols * tileSize;
-    this.worldHeight = level.gridRows * tileSize;
-    this.camera = new Camera(this.worldWidth, this.worldHeight);
-    this.map = CivilizationMap.forLevel(level);
-    this.worker = new Worker(this.map, 5, 5);
-    this.tech = new TechManager(this.state, this.resources);
-    this.settlement = new Settlement(this.map, this.resources, this.state, this.tech);
-    this.buildings = new BuildingManager(this.map, this.resources, this.state, this.tech);
-    this.gathering = new GatheringManager(this.map, this.resources, this.state);
-    this.population = new PopulationManager(this.resources, this.settlement, this.state);
-    this.hazards = new HazardManager(this.map, this.settlement, this.resources);
-    this.hazards.spawnForLevel(level.id);
-    this.remainingTime = level.timeLimitSeconds;
+    this.initLevel(level);
     this.lastTimestamp = 0;
 
     this.controls = new InputController(this.canvas, this.camera, this.map, {
@@ -75,6 +62,34 @@ class MiniCivilizationApp {
 
     window.addEventListener('resize', () => this.resizeCanvas());
     requestAnimationFrame((ts) => this.loop(ts));
+  }
+
+  initLevel(level) {
+    const tileSize = GAME_CONFIG.CANVAS.TILE_SIZE;
+    this.worldWidth = level.gridCols * tileSize;
+    this.worldHeight = level.gridRows * tileSize;
+    this.camera = new Camera(this.worldWidth, this.worldHeight);
+    this.map = CivilizationMap.forLevel(level);
+    this.worker = new Worker(this.map, 5, 5);
+    this.tech = new TechManager(this.state, this.resources);
+    this.settlement = new Settlement(this.map, this.resources, this.state, this.tech);
+    this.buildings = new BuildingManager(this.map, this.resources, this.state, this.tech);
+    this.gathering = new GatheringManager(this.map, this.resources, this.state);
+    this.population = new PopulationManager(this.resources, this.settlement, this.state);
+    this.hazards = new HazardManager(this.map, this.settlement, this.resources);
+    this.hazards.spawnForLevel(level.id);
+    this.remainingTime = level.timeLimitSeconds;
+  }
+
+  loadLevel(levelNumber) {
+    const level = this.levels.loadLevel(levelNumber);
+    this.state.setLevel(level.id);
+    this.state.setTechStage(GAME_CONFIG.TECH_STAGES.STONE_AGE);
+    this.resources.reset();
+    this.initLevel(level);
+    this.resizeCanvas();
+    this.updateHUD();
+    this.showNotification(`Loaded ${level.name}`, 'info');
   }
 
   bindUI() {
@@ -214,12 +229,14 @@ class MiniCivilizationApp {
       timerEl.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
     }
 
+    const level = this.levels.getCurrentLevel();
+    const obj = level.objectives || { houses: 1, farms: 1 };
     const houses = this.buildings.buildings.filter((b) => b.type === 'house' && b.completed).length;
     const farms = this.buildings.buildings.filter((b) => b.type === 'farm' && b.completed).length;
     const t1El = document.querySelector('#hud-target-1 strong');
     const t2El = document.querySelector('#hud-target-2 strong');
-    if (t1El) t1El.textContent = `Houses ${houses}/2`;
-    if (t2El) t2El.textContent = `Farms ${farms}/2`;
+    if (t1El) t1El.textContent = `Houses ${houses}/${obj.houses}`;
+    if (t2El) t2El.textContent = `Farms ${farms}/${obj.farms}`;
   }
 
   showNotification(message, kind = 'info') {

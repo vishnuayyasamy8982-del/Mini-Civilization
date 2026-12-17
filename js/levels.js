@@ -8,23 +8,26 @@ export const LEVEL_DEFINITIONS = [
     gridCols: 16,
     gridRows: 10,
     timeLimitSeconds: 300,
-    targetScore: 500
+    targetScore: 500,
+    objectives: { houses: 1, farms: 1, storage: 0, research: 0 }
   },
   {
     id: 2,
-    name: 'Level 2: River Valley',
+    name: 'Level 2: Expanding Civilization',
     gridCols: 18,
     gridRows: 11,
     timeLimitSeconds: 360,
-    targetScore: 900
+    targetScore: 900,
+    objectives: { houses: 2, farms: 2, storage: 0, research: 0 }
   },
   {
     id: 3,
-    name: 'Level 3: Rocky Highlands',
+    name: 'Level 3: The Growing Kingdom',
     gridCols: 20,
     gridRows: 12,
     timeLimitSeconds: 420,
-    targetScore: 1400
+    targetScore: 1400,
+    objectives: { houses: 2, farms: 2, storage: 1, research: 1 }
   },
   {
     id: 4,
@@ -32,7 +35,8 @@ export const LEVEL_DEFINITIONS = [
     gridCols: 22,
     gridRows: 13,
     timeLimitSeconds: 480,
-    targetScore: 2000
+    targetScore: 2000,
+    objectives: { houses: 3, farms: 3, storage: 2, research: 1 }
   },
   {
     id: 5,
@@ -40,7 +44,8 @@ export const LEVEL_DEFINITIONS = [
     gridCols: 24,
     gridRows: 14,
     timeLimitSeconds: 540,
-    targetScore: 2800
+    targetScore: 2800,
+    objectives: { houses: 4, farms: 3, storage: 2, research: 2 }
   }
 ];
 
