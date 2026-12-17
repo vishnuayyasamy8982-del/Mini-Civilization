@@ -137,11 +137,12 @@ export class BuildingManager {
   }
 
   syncProductionRates() {
+    const multiplier = this.state.techStage.order >= 2 ? 1.5 : 1;
     const totals = { wood: 0, stone: 0, food: 0, gold: 0 };
     for (const b of this.buildings) {
       if (!b.completed) continue;
       for (const [res, amt] of Object.entries(b.def.production)) {
-        totals[res] += amt;
+        totals[res] += Math.round(amt * multiplier);
       }
     }
     this.resources.setProductionRates(totals);

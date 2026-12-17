@@ -14,7 +14,7 @@ export const GAME_CONFIG = {
 
   TECH_STAGES: {
     STONE_AGE: { id: 'basic_civilization', name: 'Basic Civilization', order: 1 },
-    BRONZE_AGE: { id: 'bronze_age', name: 'Bronze Age', order: 2 }
+    BRONZE_AGE: { id: 'advanced_civilization', name: 'Advanced Civilization', order: 2 }
   },
 
   INITIAL_RESOURCES: {

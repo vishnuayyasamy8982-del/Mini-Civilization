@@ -19,6 +19,7 @@ export class Settlement {
     this.health = 100;
     this.maxHealth = 100;
     this.progress = 0; // 0 to 100
+    this.upgradeAnimTimer = 0;
   }
 
   establish(col, row) {
@@ -96,9 +97,16 @@ export class Settlement {
     this.progress = 100;
     this.maxHealth += 100;
     this.health = this.maxHealth;
+    this.upgradeAnimTimer = 2.0;
     this.state.addScore(300);
-    this.resources.emitNotification('Advanced to the Bronze Age!', 'gain');
+    this.resources.emitNotification('Advanced to Advanced Civilization!', 'gain');
     return true;
+  }
+
+  update(dt) {
+    if (this.upgradeAnimTimer > 0) {
+      this.upgradeAnimTimer = Math.max(0, this.upgradeAnimTimer - dt);
+    }
   }
 
   damage(amount) {
@@ -141,6 +149,16 @@ export class Settlement {
     ctx.arc(cx, cy, this.radiusTiles * ts, 0, Math.PI * 2);
     ctx.stroke();
     ctx.setLineDash([]);
+
+    // Technology upgrade animation burst
+    if (this.upgradeAnimTimer > 0) {
+      const t = 1 - this.upgradeAnimTimer / 2.0;
+      ctx.strokeStyle = `rgba(250, 204, 21, ${1 - t})`;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(cx, cy, ts * (0.8 + t * 2.2), 0, Math.PI * 2);
+      ctx.stroke();
+    }
 
     // Town Hall base
     ctx.fillStyle = isBronze ? '#92400e' : '#78350f';

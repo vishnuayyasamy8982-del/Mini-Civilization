@@ -106,6 +106,7 @@ class MiniCivilizationApp {
 
     document.getElementById('btn-advance-tech')?.addEventListener('click', () => {
       if (this.settlement.advanceTechStage()) {
+        this.buildings.syncProductionRates();
         this.updateHUD();
       }
     });
@@ -224,6 +225,7 @@ class MiniCivilizationApp {
 
     if (this.state.mode === GAME_MODES.PLAYING) {
       this.state.elapsedTime += dt;
+      this.settlement.update(dt);
       this.buildings.update(dt);
       this.gathering.update(dt);
       this.population.update(dt);
